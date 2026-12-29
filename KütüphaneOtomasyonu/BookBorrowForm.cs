@@ -7,7 +7,7 @@ namespace KütüphaneOtomasyonu
 {
     public partial class BookBorrowForm : Form
     {
-        SqlConnection con = new SqlConnection("Data Source=DESKTOP-KPLDU1P\\SQLEXPRESS;Initial Catalog=KütüphaneDB;Integrated Security=True;Encrypt=False;");
+        SqlConnection con = new SqlConnection(Properties.Settings.Default.KütüphaneDBConnectionString);
 
         public BookBorrowForm()
         {
@@ -42,11 +42,11 @@ namespace KütüphaneOtomasyonu
 
                 con.Open();
 
-                SqlCommand com = new SqlCommand("UPDATE Books SET borrower_id = @myID, borrow_date = GETDATE() WHERE book_id = @bookId", con);
+                SqlCommand com = new SqlCommand("UPDATE Books SET borrower_id = @myId, borrow_date = GETDATE() WHERE book_id = @bookId AND borrower_id IS NULL", con);
                 com.Parameters.AddWithValue("@bookId", bookId);
                 com.Parameters.AddWithValue("@myId", AppState.userID);
-                com.ExecuteNonQuery();
-                MessageBox.Show("Kitap başarıyla ödünç alındı.");
+                bool alindi = com.ExecuteNonQuery() == 1;
+                MessageBox.Show(alindi ? "Kitap başarıyla ödünç alındı." : "Bu kitap az önce başkası tarafından alındı.");
                 Listele();
             }
             catch (Exception ex)

@@ -107,6 +107,7 @@
             this.maskedTextBox1.Name = "maskedTextBox1";
             this.maskedTextBox1.Size = new System.Drawing.Size(184, 22);
             this.maskedTextBox1.TabIndex = 7;
+            this.maskedTextBox1.UseSystemPasswordChar = true;
             // 
             // button1
             // 

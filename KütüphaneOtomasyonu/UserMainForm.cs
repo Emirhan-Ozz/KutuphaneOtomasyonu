@@ -16,19 +16,17 @@ namespace KütüphaneOtomasyonu
         private void button1_Click(object sender, EventArgs e)
         {
             BookBorrowForm frm = new BookBorrowForm();
-            frm.Show();
+            frm.Show(this);
         }
 
         private void button2_Click(object sender, EventArgs e)
         {
             BookReturnForm frm = new BookReturnForm();
-            frm.Show();
+            frm.Show(this);
         }
 
         private void button3_Click(object sender, EventArgs e)
         {
-            LoginForm frm = new LoginForm();
-            frm.Show();
             this.Close();
         }
 

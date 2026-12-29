@@ -14,7 +14,7 @@ namespace KütüphaneOtomasyonu
 {
     public partial class SignUpForm : Form
     {
-        SqlConnection con = new SqlConnection("Data Source=DESKTOP-KPLDU1P\\SQLEXPRESS;Initial Catalog=KütüphaneDB;Integrated Security=True;Encrypt=False;");
+        SqlConnection con = new SqlConnection(Properties.Settings.Default.KütüphaneDBConnectionString);
 
         public SignUpForm()
         {
@@ -23,7 +23,10 @@ namespace KütüphaneOtomasyonu
 
         private void button1_Click(object sender, EventArgs e)
         {
-            if (textBox1.Text == "" || maskedTextBox1.Text == "")
+            string ad = textBox1.Text.Trim();
+            string sifre = maskedTextBox1.Text.Trim();
+
+            if (ad == "" || sifre == "")
             {
                 MessageBox.Show("Lütfen tüm alanları doldurun!");
                 return;
@@ -33,9 +36,17 @@ namespace KütüphaneOtomasyonu
             {
                 con.Open();
 
+                SqlCommand kontrol = new SqlCommand("SELECT COUNT(*) FROM Users WHERE user_name = @name", con);
+                kontrol.Parameters.AddWithValue("@name", ad);
+                if ((int)kontrol.ExecuteScalar() > 0)
+                {
+                    MessageBox.Show("Bu kullanıcı adı alınmış, başka bir ad seçin.");
+                    return;
+                }
+
                 SqlCommand com = new SqlCommand("INSERT INTO Users(user_name, user_password, is_admin) VALUES(@name, @password, 0)", con);
-                com.Parameters.AddWithValue("@name", textBox1.Text);
-                com.Parameters.AddWithValue("@password", maskedTextBox1.Text);
+                com.Parameters.AddWithValue("@name", ad);
+                com.Parameters.AddWithValue("@password", Sifre.Hashle(sifre));
 
                 com.ExecuteNonQuery();
 
@@ -55,22 +66,6 @@ namespace KütüphaneOtomasyonu
         private void button2_Click(object sender, EventArgs e)
         {
             Application.Exit();
-        }
-
-        private void textBox1_KeyPress(object sender, KeyPressEventArgs e)
-        {
-            if (!char.IsLetter(e.KeyChar) && !char.IsWhiteSpace(e.KeyChar) && !char.IsControl(e.KeyChar))
-            {
-                e.Handled = true;
-            }
-        }
-
-        private void maskedTextBox1_KeyPress(object sender, KeyPressEventArgs e)
-        {
-            if (!char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar))
-            {
-                e.Handled = true;
-            }
         }
 
         private void SignUpForm_Load(object sender, EventArgs e)

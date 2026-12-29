@@ -1,26 +1,35 @@
 ﻿using System;
 using System.Data;
 using System.Data.SqlClient;
+using System.Globalization;
 using System.Windows.Forms;
 
 namespace KütüphaneOtomasyonu
 {
     public partial class AdminMainForm : Form
     {
-        SqlConnection con = new SqlConnection("Data Source=DESKTOP-KPLDU1P\\SQLEXPRESS;Initial Catalog=KütüphaneDB;Integrated Security=True;Encrypt=False;");
+        SqlConnection con = new SqlConnection(Properties.Settings.Default.KütüphaneDBConnectionString);
 
         public AdminMainForm()
         {
             InitializeComponent();
             label1.Text = "Hoş geldiniz " + AppState.userName + "!";
 
-            textBox1.KeyPress += textBox1_KeyPress;
             textBox2.KeyPress += textBox2_KeyPress;
+            dataGridView1.CellClick += dataGridView1_CellClick;
         }
 
         private void AdminMainForm_Load(object sender, EventArgs e)
         {
             Listele();
+        }
+
+        // Maskedeki ayraç gibi buradaki "/" de bilgisayarın dil ayarına uyar.
+        private const string TarihBicimi = "dd/MM/yyyy";
+
+        private bool TarihOku(out DateTime tarih)
+        {
+            return DateTime.TryParseExact(maskedTextBox1.Text, TarihBicimi, CultureInfo.CurrentCulture, DateTimeStyles.None, out tarih);
         }
 
         void Listele()
@@ -33,9 +42,15 @@ namespace KütüphaneOtomasyonu
 
         private void button1_Click(object sender, EventArgs e)
         {
-            if (textBox1.Text.Trim() == "" || maskedTextBox1.Text.Trim() == "" || textBox2.Text.Trim() == "")
+            if (textBox1.Text.Trim() == "" || textBox2.Text.Trim() == "")
             {
                 MessageBox.Show("Lütfen tüm alanları doldurun!");
+                return;
+            }
+
+            if (!TarihOku(out DateTime yayinTarihi))
+            {
+                MessageBox.Show("Yayın tarihini gün/ay/yıl olarak girin, örneğin 01.01.1949.");
                 return;
             }
 
@@ -45,7 +60,7 @@ namespace KütüphaneOtomasyonu
 
                 SqlCommand com = new SqlCommand("INSERT INTO Books(book_name, publish_year, author) VALUES(@name, @year, @author)", con);
                 com.Parameters.AddWithValue("@name", textBox1.Text.Trim());
-                com.Parameters.AddWithValue("@year", maskedTextBox1.Text.Trim());
+                com.Parameters.Add("@year", SqlDbType.Date).Value = yayinTarihi;
                 com.Parameters.AddWithValue("@author", textBox2.Text.Trim());
 
                 com.ExecuteNonQuery();
@@ -103,9 +118,15 @@ namespace KütüphaneOtomasyonu
                 return;
             }
 
-            if (textBox1.Text.Trim() == "" || maskedTextBox1.Text.Trim() == "" || textBox2.Text.Trim() == "")
+            if (textBox1.Text.Trim() == "" || textBox2.Text.Trim() == "")
             {
                 MessageBox.Show("Lütfen tüm alanları doldurun!");
+                return;
+            }
+
+            if (!TarihOku(out DateTime yayinTarihi))
+            {
+                MessageBox.Show("Yayın tarihini gün/ay/yıl olarak girin, örneğin 01.01.1949.");
                 return;
             }
 
@@ -117,7 +138,7 @@ namespace KütüphaneOtomasyonu
 
                 SqlCommand com = new SqlCommand("UPDATE Books SET book_name = @name, publish_year = @year, author = @author WHERE book_id = @id", con);
                 com.Parameters.AddWithValue("@name", textBox1.Text.Trim());
-                com.Parameters.AddWithValue("@year", maskedTextBox1.Text.Trim());
+                com.Parameters.Add("@year", SqlDbType.Date).Value = yayinTarihi;
                 com.Parameters.AddWithValue("@author", textBox2.Text.Trim());
                 com.Parameters.AddWithValue("@id", bookId);
 
@@ -138,11 +159,12 @@ namespace KütüphaneOtomasyonu
 
         private void dataGridView1_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex >= 0)
+            if (e.RowIndex >= 0 && dataGridView1.Rows[e.RowIndex].DataBoundItem != null)
             {
-                textBox1.Text = dataGridView1.Rows[e.RowIndex].Cells["book_name"].Value.ToString();
-                maskedTextBox1.Text = dataGridView1.Rows[e.RowIndex].Cells["publish_year"].Value.ToString();
-                textBox2.Text = dataGridView1.Rows[e.RowIndex].Cells["author"].Value.ToString();
+                DataRowView kitap = (DataRowView)dataGridView1.Rows[e.RowIndex].DataBoundItem;
+                textBox1.Text = kitap["book_name"].ToString();
+                maskedTextBox1.Text = ((DateTime)kitap["publish_year"]).ToString(TarihBicimi);
+                textBox2.Text = kitap["author"].ToString();
             }
         }
 
@@ -154,17 +176,9 @@ namespace KütüphaneOtomasyonu
             }
         }
 
-        private void textBox1_KeyPress(object sender, KeyPressEventArgs e)
-        {
-            if (!char.IsLetter(e.KeyChar) && !char.IsWhiteSpace(e.KeyChar) && !char.IsControl(e.KeyChar))
-            {
-                e.Handled = true;
-            }
-        }
-
         private void textBox2_KeyPress(object sender, KeyPressEventArgs e)
         {
-            if (!char.IsLetter(e.KeyChar) && !char.IsWhiteSpace(e.KeyChar) && !char.IsControl(e.KeyChar))
+            if (char.IsDigit(e.KeyChar))
             {
                 e.Handled = true;
             }
@@ -180,9 +194,7 @@ namespace KütüphaneOtomasyonu
 
             if (sonuc == DialogResult.Yes)
             {
-                LoginForm login = new LoginForm();
-                login.Show();
-                this.Hide();
+                this.Close();
             }
         }
     }

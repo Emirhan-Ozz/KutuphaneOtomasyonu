@@ -7,14 +7,11 @@ namespace KütüphaneOtomasyonu
 {
     public partial class LoginForm : Form
     {
-        SqlConnection con = new SqlConnection("Data Source=DESKTOP-KPLDU1P\\SQLEXPRESS;Initial Catalog=KütüphaneDB;Integrated Security=True;Encrypt=False;");
+        SqlConnection con = new SqlConnection(Properties.Settings.Default.KütüphaneDBConnectionString);
 
         public LoginForm()
         {
             InitializeComponent();
-
-            maskedTextBox1.KeyPress += maskedTextBox1_KeyPress;
-            maskedTextBox2.KeyPress += maskedTextBox2_KeyPress;
         }
 
         private void LoginForm_Load(object sender, EventArgs e)
@@ -50,30 +47,13 @@ namespace KütüphaneOtomasyonu
             {
                 con.Open();
 
-                SqlCommand com = new SqlCommand("SELECT * FROM Users WHERE user_name = @name AND user_password = @password", con);
-                com.Parameters.AddWithValue("@name", maskedTextBox1.Text.Trim());
-                com.Parameters.AddWithValue("@password", maskedTextBox2.Text.Trim());
-
-                SqlDataReader dr = com.ExecuteReader();
-
-                if (dr.Read())
+                if (GirisYap(maskedTextBox1.Text.Trim(), maskedTextBox2.Text.Trim()))
                 {
-                    AppState.userID = dr.GetInt32(0);
-                    AppState.userName = dr.GetString(1);
-                    AppState.isAdmin = dr.GetBoolean(3);
-
-                    if (!AppState.isAdmin)
-                    {
-                        UserMainForm frm = new UserMainForm();
-                        frm.Show();
-                        this.Hide();
-                    }
-                    else
-                    {
-                        AdminMainForm frm = new AdminMainForm();
-                        frm.Show();
-                        this.Hide();
-                    }
+                    Form frm = AppState.isAdmin ? (Form)new AdminMainForm() : new UserMainForm();
+                    frm.FormClosed += AnaForm_FormClosed;
+                    maskedTextBox2.Clear();
+                    frm.Show();
+                    this.Hide();
                 }
                 else
                 {
@@ -93,19 +73,53 @@ namespace KütüphaneOtomasyonu
             }
         }
 
-        private void maskedTextBox1_KeyPress(object sender, KeyPressEventArgs e)
+        private bool GirisYap(string ad, string sifre)
         {
-            if (!char.IsLetter(e.KeyChar) && !char.IsWhiteSpace(e.KeyChar) && !char.IsControl(e.KeyChar))
+            SqlCommand com = new SqlCommand("SELECT user_id, user_name, user_password, is_admin FROM Users WHERE user_name = @name", con);
+            com.Parameters.AddWithValue("@name", ad);
+
+            string kayit = null;
+            using (SqlDataReader dr = com.ExecuteReader())
             {
-                e.Handled = true;
+                while (dr.Read())
+                {
+                    if (Sifre.Dogrula(sifre, dr.GetString(2)))
+                    {
+                        AppState.userID = dr.GetInt32(0);
+                        AppState.userName = dr.GetString(1);
+                        AppState.isAdmin = dr.GetBoolean(3);
+                        kayit = dr.GetString(2);
+                        break;
+                    }
+                }
             }
+
+            if (kayit == null)
+            {
+                return false;
+            }
+
+            if (!Sifre.HashliMi(kayit))
+            {
+                SqlCommand guncelle = new SqlCommand("UPDATE Users SET user_password = @password WHERE user_id = @id", con);
+                guncelle.Parameters.AddWithValue("@password", Sifre.Hashle(sifre));
+                guncelle.Parameters.AddWithValue("@id", AppState.userID);
+                guncelle.ExecuteNonQuery();
+            }
+
+            return true;
         }
 
-        private void maskedTextBox2_KeyPress(object sender, KeyPressEventArgs e)
+        // Ana ekran kapanınca giriş ekranına dönülür, program arkada açık kalmaz.
+        private void AnaForm_FormClosed(object sender, FormClosedEventArgs e)
         {
-            if (!char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar))
+            AppState.userID = null;
+            AppState.userName = null;
+            AppState.isAdmin = false;
+
+            if (e.CloseReason == CloseReason.UserClosing)
             {
-                e.Handled = true;
+                this.Show();
             }
         }
 

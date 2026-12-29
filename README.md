@@ -16,6 +16,6 @@ C# Windows Forms ve MSSQL ile hazırladığım kütüphane otomasyon sistemi.
 
 ## Çalıştırma
 
-1. SQL Server'da `KütüphaneDB` adında bir veritabanı oluştur. Uygulama `Users` ve `Books` tablolarını kullanır, kolonları `KütüphaneOtomasyonu/KütüphaneDBDataSet.xsd` dosyasında görebilirsin. Depoda hazır bir SQL betiği yok.
-2. `App.config` içindeki ve formlardaki `SqlConnection` satırlarındaki sunucu adını kendi SQL Server adınla değiştir.
+1. SQL Server'da `veritabani.sql` dosyasını çalıştır. `KütüphaneDB` veritabanını, tabloları ve deneme yöneticisini (`admin` / `1234`) oluşturur.
+2. `App.config` içindeki `Data Source` değerini kendi SQL Server adınla değiştir. Bütün ekranlar bağlantıyı buradan okur.
 3. `KütüphaneOtomasyonu.slnx` dosyasını Visual Studio ile açıp çalıştır.

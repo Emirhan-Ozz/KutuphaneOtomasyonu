@@ -7,7 +7,7 @@ namespace KütüphaneOtomasyonu
 {
     public partial class BookReturnForm : Form
     {
-        SqlConnection con = new SqlConnection("Data Source=DESKTOP-KPLDU1P\\SQLEXPRESS;Initial Catalog=KütüphaneDB;Integrated Security=True;Encrypt=False;");
+        SqlConnection con = new SqlConnection(Properties.Settings.Default.KütüphaneDBConnectionString);
 
         public BookReturnForm()
         {
@@ -46,8 +46,9 @@ namespace KütüphaneOtomasyonu
 
                 con.Open();
         
-                SqlCommand com = new SqlCommand("UPDATE Books SET borrower_id = NULL WHERE book_id = @bookId", con);
+                SqlCommand com = new SqlCommand("UPDATE Books SET borrower_id = NULL, borrow_date = NULL WHERE book_id = @bookId AND borrower_id = @myId", con);
                 com.Parameters.AddWithValue("@bookId", bookId);
+                com.Parameters.AddWithValue("@myId", AppState.userID);
 
                 com.ExecuteNonQuery();
 
